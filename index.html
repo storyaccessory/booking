@@ -482,7 +482,7 @@ const STRINGS = {
     store_addr: '台北市中山北路二段102號 10 樓',
     store_addr_sub: '捷運民權西路步行約 5 分鐘',
     store_hours_label: '體驗時間',
-    store_hours: '週一至週五&emsp;13:00 ～ 19:00&emsp;每次 <strong>30 分鐘</strong>',
+    store_hours: '週一至週五&emsp;14:00 ～ 19:00&emsp;每次 <strong>30 分鐘</strong>',
     store_hours_sub: '國定假日休',
     store_payment_label: '付款方式',
     store_payment: '現金、LINEPAY、信用卡均可',
@@ -608,7 +608,7 @@ const STRINGS = {
     store_addr: '10F, No. 102, Sec. 2, Zhongshan N. Rd., Taipei',
     store_addr_sub: '~5 min walk from MRT Minquan W. Rd.',
     store_hours_label: 'Hours',
-    store_hours: 'Mon – Fri&emsp;1:00 PM – 7:00 PM&emsp;<strong>30 min</strong> per session',
+    store_hours: 'Mon – Fri&emsp;2:00 PM – 7:00 PM&emsp;<strong>30 min</strong> per session',
     store_hours_sub: 'Closed on national holidays',
     store_payment_label: 'Payment',
     store_payment: 'Cash, LINE Pay, or Credit Card',
@@ -725,7 +725,9 @@ const STRINGS = {
 function t(k) { return STRINGS[lang][k] || STRINGS.zh[k] || k; }
 
 /* ── Constants ── */
-const SLOTS = ['13:00','13:30','14:00','14:30','15:00','15:30','16:00','16:30','17:00','17:30','18:00','18:30'];
+const SLOTS = ['14:00','14:30','15:00','15:30','16:00','16:30','17:00','17:30','18:00','18:30'];
+// 預設不對外開放(顯示為已預約):如有需求由接待人員後台開放
+const LOCKED_DEFAULT = new Set(['18:00','18:30']);
 
 const CHARACTERS = [
   { id:'kuromi',      label:'酷洛米',     en:'Kuromi' },
@@ -1156,14 +1158,14 @@ function renderSlots() {
   document.getElementById('slot-grid').innerHTML = SLOTS.map(slot => {
     const [h,m] = slot.split(':').map(Number);
     const dirBooked = bookedSlots.includes(slot);
-    const sisBooked = !dirBooked && bookedSlots.includes(sisterSlot(slot));
-    const occupied = dirBooked || sisBooked;
+    // 18:00 / 18:30:預設顯示為已預約(可由後台協助開放)
+    const lockedDefault = LOCKED_DEFAULT.has(slot) && !dirBooked;
     const past = selectedDate===todayStr && (h<now.getHours()||(h===now.getHours()&&m<=now.getMinutes()));
-    const monRule = !occupied && !past && isMonday && h < 16;
+    const monRule = !dirBooked && !past && isMonday && h < 16;
     const chosen = slot===selectedSlot;
-    const unavail = occupied || past || monRule;
+    const unavail = dirBooked || past || monRule || lockedDefault;
     const cls = 'slot-btn' + (chosen?' chosen':unavail?' unavail':'');
-    const sub = chosen?t('slot_chosen'):(occupied||monRule)?t('slot_occupied'):past?t('slot_past'):'';
+    const sub = chosen?t('slot_chosen'):(dirBooked||monRule||lockedDefault)?t('slot_occupied'):past?t('slot_past'):'';
     return `<div class="${cls}" onclick="${unavail?'':'selectSlot(\''+slot+'\')'}">${slot} ～ ${slotEnd(slot)}<div class="slot-sub">${sub}</div></div>`;
   }).join('');
 }
@@ -1192,7 +1194,7 @@ async function submitBooking() {
   if (db) {
     const { data: chk } = await db.from('experience_bookings')
       .select('time_slot,source').eq('booking_date',selectedDate)
-      .in('time_slot',[selectedSlot,sisterSlot(selectedSlot)]).neq('status','已取消');
+      .eq('time_slot',selectedSlot).neq('status','已取消');
     if ((chk||[]).some(r=>r.source==='公休日')) {
       errEl.textContent=t('conflict_holiday'); btn.disabled=false; btn.textContent=t('s3_submit');
       await onDateChange(selectedDate); goStep('step1'); return;
