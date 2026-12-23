@@ -1152,11 +1152,11 @@ async function onDateChange(dateStr) {
   selectedDate = dateStr; selectedSlot = '';
   document.getElementById('s1-next').style.display = 'none';
   document.getElementById('slot-section').style.display = 'block';
-  // 擋今天及以前(今天也不能約,最早明天)
+  // 擋昨天及以前(今天還可以約)
   const _todayStr = new Date().toISOString().slice(0,10);
-  if (dateStr <= _todayStr) {
+  if (dateStr < _todayStr) {
     document.getElementById('slot-grid').innerHTML =
-      `<div class="loading" style="color:#e05050">此日期無法預約,請選擇明天之後</div>`;
+      `<div class="loading" style="color:#e05050">此日期已過,請選今天或之後</div>`;
     return;
   }
   if (!isWeekday(dateStr)) {
@@ -1349,8 +1349,7 @@ try {
   showOnly('step0');
   renderStoreInfo();
   applyLang();
-  var tm = new Date(); tm.setDate(tm.getDate()+1);
-  document.getElementById('pick-date').min = tm.toISOString().slice(0,10);
+  document.getElementById('pick-date').min = new Date().toISOString().slice(0,10);
   var dp = document.getElementById('pick-date');
   dp.addEventListener('change', function(){ onDateChange(this.value); });
   dp.addEventListener('input',  function(){ onDateChange(this.value); });
