@@ -33,11 +33,15 @@
       padding: 20px 16px 18px;
       position: relative;
     }
-    .site-header .logo { font-size: 26px; font-weight: 900; letter-spacing: 5px; margin-bottom: 2px; }
+    .site-header .logo { font-size: 22px; font-weight: 900; letter-spacing: 3px; margin-bottom: 2px; padding: 0 56px; }
+    @media (max-width: 420px) {
+      .site-header .logo { font-size: 18px; letter-spacing: 2px; padding: 0 50px; }
+    }
     .site-header .tagline { font-size: 12px; opacity: .7; letter-spacing: 2px; }
     .lang-toggle {
       position: absolute;
       top: 14px; right: 14px;
+      z-index: 10;
       background: rgba(255,255,255,.18);
       border: 1.5px solid rgba(255,255,255,.45);
       color: #fff;
@@ -51,6 +55,18 @@
       transition: background .2s;
     }
     .lang-toggle:hover { background: rgba(255,255,255,.28); }
+    .date-input {
+      width: 100%;
+      padding: 10px 14px;
+      font-size: 15px;
+      border: 1.5px solid #cfd8d4;
+      border-radius: 10px;
+      background: #fff;
+      color: #333;
+      font-family: inherit;
+      box-sizing: border-box;
+    }
+    .date-input:focus { outline: none; border-color: #50a87a; }
 
     /* Flow bar */
     .flow-bar {
@@ -298,7 +314,7 @@
       <div class="card-title" id="s1-title">🗓️ 選擇希望預約的日期與時段</div>
       <div class="form-group">
         <label id="s1-date-label">希望預約日期 <span class="required">*</span></label>
-        <input type="date" id="pick-date">
+        <input type="date" id="pick-date" class="date-input">
         <div class="hint" id="s1-date-hint">僅開放週一至週五，國定假日除外</div>
       </div>
       <div id="slot-section" style="display:none">
