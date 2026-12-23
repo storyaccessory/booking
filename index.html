@@ -306,7 +306,7 @@
         <div class="slot-grid" id="slot-grid"></div>
       </div>
       <div id="s1-next" style="display:none;margin-top:16px">
-        <button class="btn-main" id="s1-next-btn" onclick="goStep('step2')">下一步：填寫商品需求 →</button>
+        <button class="btn-main" id="s1-next-btn" onclick="goStep(visitType==='pickup'?'stepP':'step2')">下一步 →</button>
       </div>
     </div>
     <div style="margin-bottom:12px">
@@ -339,7 +339,7 @@
     </div>
     <div id="sP-err" class="err-msg"></div>
     <div style="display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-bottom:12px">
-      <button class="btn-back" id="sP-back" onclick="goStep('step0')">← 返回</button>
+      <button class="btn-back" id="sP-back" onclick="goStep('step1')">← 返回</button>
       <button class="btn-main" id="sP-next" onclick="goStep('step3P')">下一步：填寫聯絡資料 →</button>
     </div>
   </div>
@@ -960,8 +960,8 @@ function selectVisitType(type) {
     renderFlowBar([t('flow_purpose'),t('flow_slot'),t('flow_product'),t('flow_contact')], 1);
     showOnly('step1');
   } else {
-    renderFlowBar([t('flow_purpose'),t('flow_order'),t('flow_contact')], 1);
-    showOnly('stepP');
+    renderFlowBar([t('flow_purpose'),t('flow_slot'),t('flow_order'),t('flow_contact')], 1);
+    showOnly('step1');
   }
   window.scrollTo(0,0);
 }
@@ -1320,9 +1320,26 @@ async function submitPickup() {
   const btn = document.getElementById('submit-pickup-btn');
   btn.disabled=true; btn.textContent=lang==='en'?'Submitting…':'送出中…';
 
-  const today = new Date().toISOString().slice(0,10);
+  if (!selectedDate || !selectedSlot) {
+    errEl.textContent = lang==='en'?'Please select a date and time slot first':'請先回去選日期和時段';
+    btn.disabled=false; btn.textContent=t('s3P_submit'); return;
+  }
+  // 送出前再查一次時段是否已被約走
+  if (db) {
+    const { data: chk } = await db.from('experience_bookings_public')
+      .select('time_slot,source').eq('booking_date',selectedDate)
+      .eq('time_slot',selectedSlot);
+    if ((chk||[]).some(r=>r.source==='公休日')) {
+      errEl.textContent=t('conflict_holiday'); btn.disabled=false; btn.textContent=t('s3P_submit');
+      await onDateChange(selectedDate); goStep('step1'); return;
+    }
+    if ((chk||[]).length > 0) {
+      errEl.textContent=t('conflict_slot'); btn.disabled=false; btn.textContent=t('s3P_submit');
+      await onDateChange(selectedDate); goStep('step1'); return;
+    }
+  }
   const { error } = await db.from('experience_bookings').insert({
-    booking_date: today, time_slot: null,
+    booking_date: selectedDate, time_slot: selectedSlot,
     customer_name: name, phone, attendees: 1,
     request: `門市取貨 訂單編號：${tg}`,
     notes: notes||null, source: '門市取貨', status: '待確認',
