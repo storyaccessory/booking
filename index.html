@@ -1152,6 +1152,13 @@ async function onDateChange(dateStr) {
   selectedDate = dateStr; selectedSlot = '';
   document.getElementById('s1-next').style.display = 'none';
   document.getElementById('slot-section').style.display = 'block';
+  // 擋今天及以前(今天也不能約,最早明天)
+  const _todayStr = new Date().toISOString().slice(0,10);
+  if (dateStr <= _todayStr) {
+    document.getElementById('slot-grid').innerHTML =
+      `<div class="loading" style="color:#e05050">此日期無法預約,請選擇明天之後</div>`;
+    return;
+  }
   if (!isWeekday(dateStr)) {
     document.getElementById('slot-grid').innerHTML =
       `<div class="loading" style="color:#e05050">${t('slot_closed')}</div>`;
