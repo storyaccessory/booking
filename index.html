@@ -1170,8 +1170,8 @@ async function onDateChange(dateStr) {
   renderSlots();
   if (!db) return;
   try {
-    const { data, error } = await db.from('experience_bookings')
-      .select('time_slot, source, status, notes').eq('booking_date', dateStr).neq('status','已取消');
+    const { data, error } = await db.from('experience_bookings_public')
+      .select('time_slot, source, status').eq('booking_date', dateStr);
     if (error) return;
     const holidayRecord = (data||[]).find(r => r.source === '公休日');
     if (holidayRecord) {
@@ -1228,9 +1228,9 @@ async function submitBooking() {
   btn.disabled=true; btn.textContent=lang==='en'?'Submitting…':'送出中…';
 
   if (db) {
-    const { data: chk } = await db.from('experience_bookings')
+    const { data: chk } = await db.from('experience_bookings_public')
       .select('time_slot,source').eq('booking_date',selectedDate)
-      .eq('time_slot',selectedSlot).neq('status','已取消');
+      .eq('time_slot',selectedSlot);
     if ((chk||[]).some(r=>r.source==='公休日')) {
       errEl.textContent=t('conflict_holiday'); btn.disabled=false; btn.textContent=t('s3_submit');
       await onDateChange(selectedDate); goStep('step1'); return;
